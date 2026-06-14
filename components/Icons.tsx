@@ -103,12 +103,12 @@ export function DeviceBadges({ clientStatus }: { clientStatus?: Record<string, s
     };
 
     return (
-        <div className="stalker-device-badges">
+        <div className="firestoker-device-badges">
             {entries.map(([device, status]) => {
                 const Icon = DeviceIcons[device as keyof typeof DeviceIcons] ?? DeviceIcons.desktop;
                 const colors = statusColorFor(status);
                 return (
-                    <span key={`${device}-${status}`} className="stalker-device-badge" style={colors} title={`${device} - ${status}`}>
+                    <span key={`${device}-${status}`} className="firestoker-device-badge" style={colors} title={`${device} - ${status}`}>
                         <Icon />
                     </span>
                 );

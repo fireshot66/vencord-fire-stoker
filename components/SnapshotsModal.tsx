@@ -8,7 +8,7 @@ import { Forms, ScrollerThin, Text } from "@webpack/common";
 import { lastKnownUsers } from "../store";
 import { ProfileCard } from "./ProfileCard";
 
-const cl = classNameFactory("stalker-modal-");
+const cl = classNameFactory("firestoker-modal-");
 
 export function SnapshotsModal({ modalProps, userId }: { modalProps: ModalProps; userId?: string; }) {
     const allSnapshots = Array.from(lastKnownUsers.entries());
@@ -19,12 +19,12 @@ export function SnapshotsModal({ modalProps, userId }: { modalProps: ModalProps;
     const title = userId ? "Current Profile Snapshot" : "Tracked Profile Snapshots";
 
     return (
-        <ModalRoot {...modalProps} size={ModalSize.LARGE} className={cl("root") + " stalker-modal-root"}>
+        <ModalRoot {...modalProps} size={ModalSize.LARGE} className={cl("root") + " firestoker-modal-root"}>
             <ModalHeader className={cl("head")}>
                 <Text variant="heading-lg/semibold">{title}</Text>
                 <ModalCloseButton onClick={modalProps.onClose} />
             </ModalHeader>
-            <ModalContent className={cl("contents") + " stalker-modal-contents"}>
+            <ModalContent className={cl("contents") + " firestoker-modal-contents"}>
                 <div style={{ padding: "16px 0" }}>
                     {!userId && (
                         <Forms.FormText style={{ marginBottom: "16px" }}>
@@ -33,7 +33,7 @@ export function SnapshotsModal({ modalProps, userId }: { modalProps: ModalProps;
                     )}
 
                     {snapshots.length > 0 ? (
-                        <ScrollerThin className="stalker-snapshot-list" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "16px" }}>
+                        <ScrollerThin className="firestoker-snapshot-list" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "16px" }}>
                             {snapshots.map(([uId, snapshot]) => (
                                 <div key={uId} style={{ border: "1px solid var(--background-modifier-accent)", borderRadius: "8px", overflow: "hidden" }}>
                                     <ProfileCard

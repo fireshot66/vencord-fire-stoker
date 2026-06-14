@@ -95,26 +95,26 @@ function renderActivityTooltip(activity: any, stopTime?: number | null, startTim
         : null;
 
     return (
-        <div className="stalker-activity-tooltip-body">
+        <div className="firestoker-activity-tooltip-body">
             {largeImage && (
-                <div className="stalker-activity-assets">
-                    <img src={largeImage} alt={largeText || "Activity"} className="stalker-activity-large-image" title={largeText} />
+                <div className="firestoker-activity-assets">
+                    <img src={largeImage} alt={largeText || "Activity"} className="firestoker-activity-large-image" title={largeText} />
                     {smallImage && (
-                        <img src={smallImage} alt={smallText || ""} className="stalker-activity-small-image" title={smallText} />
+                        <img src={smallImage} alt={smallText || ""} className="firestoker-activity-small-image" title={smallText} />
                     )}
                 </div>
             )}
-            <div className="stalker-activity-meta">
-                <strong className="stalker-activity-name">
+            <div className="firestoker-activity-meta">
+                <strong className="firestoker-activity-name">
                     {emojiUrl && <img src={emojiUrl} alt="" style={{ width: 16, height: 16, marginRight: 4, verticalAlign: "text-bottom" }} />}
                     {!emojiUrl && activity.emoji?.name && <span style={{ marginRight: 4 }}>{activity.emoji.name}</span>}
                     {title}
                 </strong>
-                {details && <span className="stalker-activity-details">{details}</span>}
-                {state && <span className="stalker-activity-state">{state}</span>}
-                {party?.long && <span className="stalker-activity-party">{party.long}</span>}
+                {details && <span className="firestoker-activity-details">{details}</span>}
+                {state && <span className="firestoker-activity-state">{state}</span>}
+                {party?.long && <span className="firestoker-activity-party">{party.long}</span>}
                 {startTime && (
-                    <div className="stalker-activity-time" style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 2, borderTop: "1px solid var(--background-modifier-accent)", paddingTop: 6 }}>
+                    <div className="firestoker-activity-time" style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 2, borderTop: "1px solid var(--background-modifier-accent)", paddingTop: 6 }}>
                         <span><strong>Started:</strong> {formatTimestamp(startTime)}</span>
                         <span><strong>Stopped:</strong> {stopTime ? formatTimestamp(stopTime) : "Ongoing"}</span>
                         <span><strong>Duration:</strong> {stopTime ? getDurationLabel(stopTime - startTime) : "Ongoing"}</span>
@@ -140,10 +140,10 @@ function renderActivityBadge(activity: any, key: string, entry: PresenceLogEntry
 
     const label = party?.short ? `${labelBase} (${party.short})` : labelBase;
     const classNames = [
-        "stalker-status-badge",
-        "stalker-status-badge--activity",
-        isSpotify ? "stalker-status-badge--spotify" : "",
-        isYouTubeMusic ? "stalker-status-badge--ytmusic" : ""
+        "firestoker-status-badge",
+        "firestoker-status-badge--activity",
+        isSpotify ? "firestoker-status-badge--spotify" : "",
+        isYouTubeMusic ? "firestoker-status-badge--ytmusic" : ""
     ].filter(Boolean).join(" ");
 
     const emojiUrl = activity.emoji?.id
@@ -151,13 +151,13 @@ function renderActivityBadge(activity: any, key: string, entry: PresenceLogEntry
         : null;
 
     return (
-        <Tooltip key={key} text={renderActivityTooltip(activity, stopTime, entry.timestamp)} spacing={12} tooltipClassName="stalker-activity-tooltip">
+        <Tooltip key={key} text={renderActivityTooltip(activity, stopTime, entry.timestamp)} spacing={12} tooltipClassName="firestoker-activity-tooltip">
             {(tooltipProps: any) => (
                 <span {...tooltipProps} className={classNames} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                     {emojiUrl && <img src={emojiUrl} alt="" style={{ width: 14, height: 14 }} />}
                     {!emojiUrl && activity.emoji?.name && <span>{activity.emoji.name}</span>}
                     <span>{label}</span>
-                    {durationText && <span className="stalker-badge-duration">{durationText}</span>}
+                    {durationText && <span className="firestoker-badge-duration">{durationText}</span>}
                 </span>
             )}
         </Tooltip>
@@ -182,7 +182,7 @@ export function renderPresenceActivitySummary(entry: PresenceLogEntry, allUserLo
     });
 
     return (
-        <div className="stalker-activity-badges">
+        <div className="firestoker-activity-badges">
             {uniqueActivities.map((act, idx) => renderActivityBadge(act, `${entry.userId}-${entry.timestamp}-act-${idx}`, entry, allUserLogs))}
         </div>
     );

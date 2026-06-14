@@ -78,13 +78,42 @@ export function getDurationLabel(durationMs?: number) {
 }
 
 export function getStatusLabel(status?: string | null) {
-    if (!status) return "unknown";
-    return status;
+    if (!status) return "Unknown";
+
+    switch (status.toLowerCase()) {
+        case "voice_join":
+            return "VC Join";
+
+        case "voice_leave":
+            return "VC Leave";
+
+        case "voice_move":
+            return "VC Move";
+
+        case "dnd":
+            return "Do Not Disturb";
+
+        default:
+            return status;
+    }
 }
 
 export function getStatusClass(status?: string | null) {
     const normalized = status?.toLowerCase() ?? "unknown";
-    return `stalker-status-badge stalker-status-badge--${normalized}`;
+
+    switch (normalized) {
+        case "voice_join":
+            return "firestoker-status-badge firestoker-status-badge--voice-join";
+
+        case "voice_leave":
+            return "firestoker-status-badge firestoker-status-badge--voice-leave";
+
+        case "voice_move":
+            return "firestoker-status-badge firestoker-status-badge--voice-move";
+
+        default:
+            return `firestoker-status-badge firestoker-status-badge--${normalized}`;
+    }
 }
 
 
@@ -129,4 +158,21 @@ export function summarizeClientStatus(statusMap?: Record<string, string>) {
     if (!entries.length) return undefined;
     return entries.map(([device, status]) => `${device}:${status}`).join(", ");
 }
+export function getVoiceActionLabel(action?: string) {
+    switch (action) {
+        case "join":
+            return "Joined Voice Channel";
 
+        case "leave":
+            return "Left Voice Channel";
+
+        case "move":
+            return "Moved Voice Channel";
+
+        default:
+            return "Voice Activity";
+    }
+}
+export function getVoiceBadgeClass(action?: string) {
+    return `firestoker-status-badge firestoker-status-badge--voice-${action}`;
+}

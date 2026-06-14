@@ -11,7 +11,7 @@ import { getUserConfig, persistUserConfig } from "../store";
 import { UserStalkerConfig } from "../types";
 import { BellIcon } from "./Icons";
 
-const cl = classNameFactory("stalker-modal-");
+const cl = classNameFactory("firestoker-modal-");
 
 function SettingRowWithNotification({
     label,
@@ -69,12 +69,12 @@ function ServerSelectorModal({ modalProps, currentList, onUpdate }: { modalProps
     };
 
     return (
-        <ModalRoot {...modalProps} size={ModalSize.MEDIUM} className={cl("root") + " stalker-modal-root"}>
+        <ModalRoot {...modalProps} size={ModalSize.MEDIUM} className={cl("root") + " firestoker-modal-root"}>
             <ModalHeader className={cl("head")}>
                 <Text variant="heading-lg/semibold">Select Servers</Text>
                 <ModalCloseButton onClick={modalProps.onClose} />
             </ModalHeader>
-            <ModalContent className={cl("contents") + " stalker-modal-contents"} style={{ padding: "16px" }}>
+            <ModalContent className={cl("contents") + " firestoker-modal-contents"} style={{ padding: "16px" }}>
                 <Forms.FormText style={{ marginBottom: "8px" }}>
                     Select which servers to include. You have {selectedServers.size} server(s) selected.
                 </Forms.FormText>
@@ -84,7 +84,7 @@ function ServerSelectorModal({ modalProps, currentList, onUpdate }: { modalProps
                     placeholder="Search servers..."
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    className="stalker-server-search-input"
+                    className="firestoker-server-search-input"
                 />
 
                 <ScrollerThin style={{ maxHeight: "400px", marginBottom: "16px" }}>
@@ -100,7 +100,7 @@ function ServerSelectorModal({ modalProps, currentList, onUpdate }: { modalProps
                                     <div
                                         key={guild.id}
                                         onClick={() => toggleServer(guild.id)}
-                                        className={`stalker-server-item ${isSelected ? "selected" : ""}`}
+                                        className={`firestoker-server-item ${isSelected ? "selected" : ""}`}
                                     >
                                         <div style={{
                                             width: "20px",
@@ -128,7 +128,7 @@ function ServerSelectorModal({ modalProps, currentList, onUpdate }: { modalProps
                                         )}
                                         <Text
                                             variant="text-md/normal"
-                                            className="stalker-server-item-name"
+                                            className="firestoker-server-item-name"
                                             style={{ flex: 1, fontWeight: isSelected ? "600" : "normal" }}
                                         >
                                             {guild.name}
@@ -185,14 +185,14 @@ export function UserStalkerSettingsModal({ modalProps, userId, userStore }: { mo
     };
 
     return (
-        <ModalRoot {...modalProps} size={ModalSize.MEDIUM} className={cl("root") + " stalker-modal-root"}>
+        <ModalRoot {...modalProps} size={ModalSize.MEDIUM} className={cl("root") + " firestoker-modal-root"}>
             <ModalHeader className={cl("head")}>
                 <Text variant="heading-lg/semibold">
                     Stalker Settings for {user?.username ?? "User"}
                 </Text>
                 <ModalCloseButton onClick={modalProps.onClose} />
             </ModalHeader>
-            <ModalContent className={cl("contents") + " stalker-modal-contents"} style={{ padding: "16px", display: "flex", flexDirection: "column", gap: "16px" }}>
+            <ModalContent className={cl("contents") + " firestoker-modal-contents"} style={{ padding: "16px", display: "flex", flexDirection: "column", gap: "16px" }}>
                 <div>
                     <Forms.FormTitle tag="h3">Logging & Notifications</Forms.FormTitle>
                     <Forms.FormText style={{ marginBottom: "8px", opacity: 0.8 }}>
@@ -479,7 +479,7 @@ export function UserStalkerSettingsModal({ modalProps, userId, userStore }: { mo
                                         max="60"
                                         value={config.typingConversationWindow ?? 10}
                                         onChange={e => updateConfig("typingConversationWindow", parseInt(e.target.value) || 10)}
-                                        className="stalker-number-input"
+                                        className="firestoker-number-input"
                                         style={{
                                             width: "60px",
                                             padding: "4px 8px",

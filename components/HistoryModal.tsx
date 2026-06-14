@@ -19,7 +19,7 @@ import { openUserStalkerSettings } from "./UserSettings";
 
 const Native = isDesktop ? VencordNative.pluginHelpers.Stalker as PluginNative<typeof import("../native")> : null;
 
-const cl = classNameFactory("stalker-modal-");
+const cl = classNameFactory("firestoker-modal-");
 
 function renderDeviceBadges(entry: PresenceLogEntry) {
     const clientStatus = (entry as any).clientStatus as Record<string, string> | undefined;
@@ -133,19 +133,64 @@ export function PresenceHistoryPanel({ modalProps, initialUserId }: { modalProps
         return () => { presenceLogListeners.delete(updateLogs); };
     }, []);
 
-    const forUser = (entry: PresenceLogEntry) => !filterUserId || entry.userId === filterUserId;
+    const forUser = (entry: PresenceLogEntry) =>
+    !filterUserId || entry.userId === filterUserId;
 
-    const presenceItems = logsForDay.filter(e => forUser(e) && (e as any).type !== "profile" && (e as any).type !== "message" && (e as any).type !== "typing" && (e.previousStatus !== undefined || e.currentStatus !== undefined));
-    const richActivityItems = presenceItems.filter(e => Array.isArray((e as any).activities) && (e as any).activities.length > 0);
-    const basePresenceItems = presenceItems.filter(e => !richActivityItems.includes(e));
-    const profileItems = logsForDay.filter(e => forUser(e) && ((e as any).type === "profile"));
-    const messageItems = logsForDay.filter(e => forUser(e) && (((e as any).type === "message") || (e.guildId && e.guildId !== "@me")));
+const voiceItems = logsForDay.filter(
+    e =>
+        forUser(e) &&
+        e.type === "voice"
+);
 
-    const sectionCounts = [basePresenceItems.length, profileItems.length, messageItems.length, richActivityItems.length];
+const presenceItems = logsForDay.filter(
+    e =>
+        forUser(e) &&
+        e.type !== "voice" &&
+        e.type !== "profile" &&
+        e.type !== "message" &&
+        e.type !== "typing" &&
+        (
+            e.previousStatus !== undefined ||
+            e.currentStatus !== undefined
+        )
+);
+
+const richActivityItems = presenceItems.filter(
+    e =>
+        Array.isArray((e as any).activities) &&
+        (e as any).activities.length > 0
+);
+
+const basePresenceItems = presenceItems.filter(
+    e => !richActivityItems.includes(e)
+);
+
+const profileItems = logsForDay.filter(
+    e =>
+        forUser(e) &&
+        e.type === "profile"
+);
+
+const messageItems = logsForDay.filter(
+    e =>
+        forUser(e) &&
+        (
+            e.type === "message" ||
+            (e.guildId && e.guildId !== "@me")
+        )
+);
+
+const sectionCounts = [
+    basePresenceItems.length, // Presence
+    profileItems.length,      // Profile
+    messageItems.length,      // Messages
+    richActivityItems.length, // Rich
+    voiceItems.length,        // Voice
+];
 
     const subtitle = filterUserId
-        ? `${basePresenceItems.length + profileItems.length + messageItems.length + richActivityItems.length} changes for ${UserStore.getUser(filterUserId)?.username ?? filterUserId}`
-        : `${basePresenceItems.length + profileItems.length + messageItems.length + richActivityItems.length} tracked changes`;
+    ? `${basePresenceItems.length + voiceItems.length + profileItems.length + messageItems.length + richActivityItems.length} changes for ${UserStore.getUser(filterUserId)?.username ?? filterUserId}`
+    : `${basePresenceItems.length + voiceItems.length + profileItems.length + messageItems.length + richActivityItems.length} tracked changes`;
 
     const openLogs = async () => {
         if (!Native) return;
@@ -201,9 +246,9 @@ export function PresenceHistoryPanel({ modalProps, initialUserId }: { modalProps
     const showDebugTools = isDebugEnabled();
 
     return (
-        <ModalRoot {...modalProps} size={ModalSize.LARGE} className={cl("root") + " stalker-modal-root"}>
+        <ModalRoot {...modalProps} size={ModalSize.LARGE} className={cl("root") + " firestoker-modal-root"}>
             <ModalHeader className={cl("head")}>
-                <Text variant="heading-lg/semibold" style={{ flexGrow: 1 }}>Stalker Presence History</Text>
+                <Text variant="heading-lg/semibold" style={{ flexGrow: 1 }}>Fire Stoker History</Text>
                 {filterUserId && (
                     <Tooltip text="User Settings">
                         {tooltipProps => (
@@ -233,7 +278,7 @@ export function PresenceHistoryPanel({ modalProps, initialUserId }: { modalProps
                 <ModalCloseButton onClick={modalProps.onClose} />
             </ModalHeader>
 
-            <ModalContent className={cl("contents") + " stalker-modal-contents"}>
+            <ModalContent className={cl("contents") + " firestoker-modal-contents"}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 12 }}>
                     <div style={{ flex: 1 }}>
                         <Forms.FormText>{subtitle}</Forms.FormText>
@@ -250,11 +295,12 @@ export function PresenceHistoryPanel({ modalProps, initialUserId }: { modalProps
                     </div>
                 </div>
 
-                <TabBar type="top" look="brand" className={cl("tab-bar") + " stalker-modal-tab-bar"} selectedItem={selectedSection} onItemSelect={(id: number) => setSelectedSection(id)}>
+                <TabBar type="top" look="brand" className={cl("tab-bar") + " firestoker-modal-tab-bar"} selectedItem={selectedSection} onItemSelect={(id: number) => setSelectedSection(id)}>
                     <TabBar.Item id={0}>Presence ({sectionCounts[0]})</TabBar.Item>
                     <TabBar.Item id={1}>Profile ({sectionCounts[1]})</TabBar.Item>
                     <TabBar.Item id={2}>Messages ({sectionCounts[2]})</TabBar.Item>
                     <TabBar.Item id={3}>Rich ({sectionCounts[3]})</TabBar.Item>
+                    <TabBar.Item id={4}>Voice ({sectionCounts[4]})</TabBar.Item>
                 </TabBar>
 
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 12 }}>
@@ -266,29 +312,29 @@ export function PresenceHistoryPanel({ modalProps, initialUserId }: { modalProps
                 <div style={{ marginTop: 16 }}>
                     {selectedSection === 0 && (
                         basePresenceItems.length ? (
-                            <ScrollerThin className="stalker-log-list">
+                            <ScrollerThin className="firestoker-log-list">
                                 {basePresenceItems.map(entry => (
-                                    <div key={`${entry.userId}-${entry.timestamp}`} className="stalker-log-entry">
-                                        <div className="stalker-log-entry__header">
-                                            <div className="stalker-log-entry__identity">
+                                    <div key={`${entry.userId}-${entry.timestamp}`} className="firestoker-log-entry">
+                                        <div className="firestoker-log-entry__header">                                    
+                                            <div className="firestoker-log-entry__identity">
                                                 {(() => {
                                                     const user = UserStore.getUser(entry.userId);
                                                     const avatarUrl = user?.avatar ? `https://cdn.discordapp.com/avatars/${entry.userId}/${user.avatar}.png?size=64` : null;
-                                                    return avatarUrl ? <img src={avatarUrl} alt="" className="stalker-log-entry__avatar" /> : <div className="stalker-log-entry__avatar stalker-log-entry__avatar--fallback">{entry.username?.charAt(0)?.toUpperCase() ?? "?"}</div>;
+                                                    return avatarUrl ? <img src={avatarUrl} alt="" className="firestoker-log-entry__avatar" /> : <div className="firestoker-log-entry__avatar firestoker-log-entry__avatar--fallback">{entry.username?.charAt(0)?.toUpperCase() ?? "?"}</div>;
                                                 })()}
-                                                <Text variant="text-md/semibold" className="stalker-log-entry__header-name">{entry.username}</Text>
+                                                <Text variant="text-md/semibold" className="firestoker-log-entry__header-name">{entry.username}</Text>
                                             </div>
-                                            <div className="stalker-log-entry__statuses">
+                                            <div className="firestoker-log-entry__statuses">
                                                 {entry.previousStatus && (
                                                     <>
                                                         <span className={getStatusClass(entry.previousStatus)}>{getStatusLabel(entry.previousStatus)}</span>
-                                                        <span className="stalker-log-entry__arrow">→</span>
+                                                        <span className="firestoker-log-entry__arrow">→</span>
                                                     </>
                                                 )}
                                                 <span className={getStatusClass(entry.currentStatus)}>{getStatusLabel(entry.currentStatus)}</span>
                                             </div>
                                         </div>
-                                        <div className="stalker-log-entry__meta">
+                                        <div className="firestoker-log-entry__meta">
                                             <span>{formatTimestamp(entry.timestamp)}</span>
                                             {entry.offlineDuration && <span>Offline {getDurationLabel(entry.offlineDuration)}</span>}
                                             {entry.onlineDuration && <span>Online {getDurationLabel(entry.onlineDuration)}</span>}
@@ -305,23 +351,23 @@ export function PresenceHistoryPanel({ modalProps, initialUserId }: { modalProps
 
                     {selectedSection === 1 && (
                         profileItems.length ? (
-                            <ScrollerThin className="stalker-log-list">
+                            <ScrollerThin className="firestoker-log-list">
                                 {profileItems.map(entry => (
-                                    <div key={`${entry.userId}-${entry.timestamp}`} className="stalker-log-entry">
-                                        <div className="stalker-log-entry__header">
-                                            <div className="stalker-log-entry__identity">
+                                    <div key={`${entry.userId}-${entry.timestamp}`} className="firestoker-log-entry">
+                                        <div className="firestoker-log-entry__header">
+                                            <div className="firestoker-log-entry__identity">
                                                 {(() => {
                                                     const user = UserStore.getUser(entry.userId);
                                                     const avatarUrl = user?.avatar ? `https://cdn.discordapp.com/avatars/${entry.userId}/${user.avatar}.png?size=64` : null;
-                                                    return avatarUrl ? <img src={avatarUrl} alt="" className="stalker-log-entry__avatar" /> : <div className="stalker-log-entry__avatar stalker-log-entry__avatar--fallback">{entry.username?.charAt(0)?.toUpperCase() ?? "?"}</div>;
+                                                    return avatarUrl ? <img src={avatarUrl} alt="" className="firestoker-log-entry__avatar" /> : <div className="firestoker-log-entry__avatar firestoker-log-entry__avatar--fallback">{entry.username?.charAt(0)?.toUpperCase() ?? "?"}</div>;
                                                 })()}
-                                                <Text variant="text-md/semibold" className="stalker-log-entry__header-name">{entry.username}</Text>
+                                                <Text variant="text-md/semibold" className="firestoker-log-entry__header-name">{entry.username}</Text>
                                             </div>
-                                            <div className="stalker-log-entry__statuses">
+                                            <div className="firestoker-log-entry__statuses">
                                                 {renderProfileChangeBadges(entry)}
                                             </div>
                                         </div>
-                                        <div className="stalker-log-entry__meta">
+                                        <div className="firestoker-log-entry__meta">
                                             <span>{formatTimestamp(entry.timestamp)}</span>
                                             {renderDeviceBadges(entry)}
                                         </div>
@@ -335,7 +381,7 @@ export function PresenceHistoryPanel({ modalProps, initialUserId }: { modalProps
 
                     {selectedSection === 2 && (
                         messageItems.length ? (
-                            <ScrollerThin className="stalker-log-list">
+                            <ScrollerThin className="firestoker-log-list">
                                 {messageItems.map(entry => {
                                     const guild = entry.guildId ? GuildStore.getGuild(entry.guildId) : null;
                                     const guildIcon = guild?.icon ? `https://cdn.discordapp.com/icons/${entry.guildId}/${guild.icon}.png?size=32` : null;
@@ -343,17 +389,17 @@ export function PresenceHistoryPanel({ modalProps, initialUserId }: { modalProps
                                     const jumpLink = entry.guildId && entry.channelId && entry.messageId ? `/channels/${entry.guildId}/${entry.channelId}/${entry.messageId}` : null;
 
                                     return (
-                                        <div key={`${entry.userId}-${entry.timestamp}`} className="stalker-log-entry">
-                                            <div className="stalker-log-entry__header">
-                                                <div className="stalker-log-entry__identity">
+                                        <div key={`${entry.userId}-${entry.timestamp}`} className="firestoker-log-entry">
+                                            <div className="firestoker-log-entry__header">
+                                                <div className="firestoker-log-entry__identity">
                                                     {(() => {
                                                         const user = UserStore.getUser(entry.userId);
                                                         const avatarUrl = user?.avatar ? `https://cdn.discordapp.com/avatars/${entry.userId}/${user.avatar}.png?size=64` : null;
-                                                        return avatarUrl ? <img src={avatarUrl} alt="" className="stalker-log-entry__avatar" /> : <div className="stalker-log-entry__avatar stalker-log-entry__avatar--fallback">{entry.username?.charAt(0)?.toUpperCase() ?? "?"}</div>;
+                                                        return avatarUrl ? <img src={avatarUrl} alt="" className="firestoker-log-entry__avatar" /> : <div className="firestoker-log-entry__avatar firestoker-log-entry__avatar--fallback">{entry.username?.charAt(0)?.toUpperCase() ?? "?"}</div>;
                                                     })()}
-                                                    <Text variant="text-md/semibold" className="stalker-log-entry__header-name">{entry.username}</Text>
+                                                    <Text variant="text-md/semibold" className="firestoker-log-entry__header-name">{entry.username}</Text>
                                                 </div>
-                                                <div className="stalker-log-entry__meta">
+                                                <div className="firestoker-log-entry__meta">
                                                     <span>{formatTimestamp(entry.timestamp)}</span>
                                                 </div>
                                             </div>
@@ -395,29 +441,29 @@ export function PresenceHistoryPanel({ modalProps, initialUserId }: { modalProps
 
                     {selectedSection === 3 && (
                         richActivityItems.length ? (
-                            <ScrollerThin className="stalker-log-list">
+                            <ScrollerThin className="firestoker-log-list">
                                 {richActivityItems.map(entry => (
-                                    <div key={`${entry.userId}-${entry.timestamp}-rich`} className="stalker-log-entry">
-                                        <div className="stalker-log-entry__header">
-                                            <div className="stalker-log-entry__identity">
+                                    <div key={`${entry.userId}-${entry.timestamp}-rich`} className="firestoker-log-entry">
+                                        <div className="firestoker-log-entry__header">
+                                            <div className="firestoker-log-entry__identity">
                                                 {(() => {
                                                     const user = UserStore.getUser(entry.userId);
                                                     const avatarUrl = user?.avatar ? `https://cdn.discordapp.com/avatars/${entry.userId}/${user.avatar}.png?size=64` : null;
-                                                    return avatarUrl ? <img src={avatarUrl} alt="" className="stalker-log-entry__avatar" /> : <div className="stalker-log-entry__avatar stalker-log-entry__avatar--fallback">{entry.username?.charAt(0)?.toUpperCase() ?? "?"}</div>;
+                                                    return avatarUrl ? <img src={avatarUrl} alt="" className="firestoker-log-entry__avatar" /> : <div className="firestoker-log-entry__avatar firestoker-log-entry__avatar--fallback">{entry.username?.charAt(0)?.toUpperCase() ?? "?"}</div>;
                                                 })()}
-                                                <Text variant="text-md/semibold" className="stalker-log-entry__header-name">{entry.username}</Text>
+                                                <Text variant="text-md/semibold" className="firestoker-log-entry__header-name">{entry.username}</Text>
                                             </div>
-                                            <div className="stalker-log-entry__statuses">
+                                            <div className="firestoker-log-entry__statuses">
                                                 {entry.previousStatus && (
                                                     <>
                                                         <span className={getStatusClass(entry.previousStatus)}>{getStatusLabel(entry.previousStatus)}</span>
-                                                        <span className="stalker-log-entry__arrow">→</span>
+                                                        <span className="firestoker-log-entry__arrow">→</span>
                                                     </>
                                                 )}
                                                 <span className={getStatusClass(entry.currentStatus)}>{getStatusLabel(entry.currentStatus)}</span>
                                             </div>
                                         </div>
-                                        <div className="stalker-log-entry__meta">
+                                        <div className="firestoker-log-entry__meta">
                                             <span>{formatTimestamp(entry.timestamp)}</span>
                                             {renderPresenceActivitySummary(entry, userLogsMap.get(entry.userId) || [])}
                                             {renderDeviceBadges(entry)}
@@ -429,6 +475,111 @@ export function PresenceHistoryPanel({ modalProps, initialUserId }: { modalProps
                             <Forms.FormText>No rich presence updates recorded yet.</Forms.FormText>
                         )
                     )}
+                    {selectedSection === 4 && (
+    voiceItems.length ? (
+        <ScrollerThin className="firestoker-log-list">
+            {voiceItems.map(entry => {
+    const user = UserStore.getUser(entry.userId);
+
+    const avatarUrl = user?.avatar
+        ? `https://cdn.discordapp.com/avatars/${entry.userId}/${user.avatar}.png?size=64`
+        : null;
+
+    const badgeClass =
+        entry.voiceAction === "join"
+            ? "join"
+            : entry.voiceAction === "leave"
+                ? "leave"
+                : "move";
+
+    const badgeText =
+        entry.voiceAction === "join"
+            ? "VC JOIN"
+            : entry.voiceAction === "leave"
+                ? "VC LEAVE"
+                : "VC MOVE";
+
+    return (
+        <div
+            key={`${entry.userId}-${entry.timestamp}`}
+            className="firestoker-log-entry firestoker-voice-card"
+        >
+            <div className="firestoker-voice-left">
+                {avatarUrl ? (
+                    <img
+                        src={avatarUrl}
+                        alt=""
+                        className="firestoker-voice-avatar"
+                    />
+                ) : (
+                    <div className="firestoker-voice-avatar firestoker-log-entry__avatar--fallback">
+                        {entry.username?.charAt(0)?.toUpperCase()}
+                    </div>
+                )}
+
+                <div className="firestoker-voice-content">
+                    <Text variant="text-md/semibold">
+                        {entry.username}
+                    </Text>
+
+                    <div className="firestoker-voice-info">
+                        {entry.guildName && (
+                            <Text variant="text-sm/normal">
+                                Server: {entry.guildName}
+                            </Text>
+                        )}
+
+                        {entry.voiceAction === "join" &&
+                            entry.newChannelName && (
+                                <Text variant="text-sm/normal">
+                                    VC: {entry.newChannelName}
+                                </Text>
+                            )}
+
+                        {entry.voiceAction === "leave" &&
+                            entry.oldChannelName && (
+                                <Text variant="text-sm/normal">
+                                    VC: {entry.oldChannelName}
+                                </Text>
+                            )}
+
+                        {entry.voiceAction === "move" && (
+                            <Text variant="text-sm/normal">
+                                VC: {entry.oldChannelName} → {entry.newChannelName}
+                            </Text>
+                        )}
+
+                        {!!entry.voiceDuration && (
+                            <Text variant="text-sm/normal">
+                                Duration: {getDurationLabel(entry.voiceDuration)}
+                            </Text>
+                        )}
+                    </div>
+
+                    <Text
+                        variant="text-xs/normal"
+                        className="firestoker-voice-time"
+                    >
+                        {formatTimestamp(entry.timestamp)}
+                    </Text>
+                </div>
+            </div>
+
+            <div
+                className={`firestoker-voice-badge ${badgeClass}`}
+            >
+                {badgeText}
+            </div>
+        </div>
+    );
+})}
+        </ScrollerThin>
+    ) : (
+        <Forms.FormText>
+            No voice activity recorded yet.
+        </Forms.FormText>
+    )
+)}
                 </div>
             </ModalContent>
         </ModalRoot>

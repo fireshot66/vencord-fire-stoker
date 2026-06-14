@@ -15,6 +15,9 @@ import { ChannelStore, GuildStore, Menu, PresenceStore, useEffect, UserProfileSt
 import { openPresenceHistoryModal, StalkerIcon } from "./components";
 import { getWhitelistedIds, settings } from "./settings";
 import {
+    activeVoiceSessions,
+    voiceJoinTimestamps,
+    addVoiceLog,
     activityLogCooldowns,
     addPresenceLog,
     captureProfileSnapshot,
@@ -72,9 +75,9 @@ const HeaderBarIcon = _HeaderBarIcon ?? ((props: any) => {
 function OpenStalkerButton() {
     return (
         <HeaderBarIcon
-            className="stalker-toolbox-btn"
+            className="firestoker-toolbox-btn"
             onClick={() => openPresenceHistoryModal()}
-            tooltip={"Stalker"}
+            tooltip={"Fire Stoker"}
             icon={StalkerIcon}
         />
     );
@@ -133,9 +136,16 @@ function unStalkUser(id: string) {
 const Section = findComponentByCodeLazy("headingVariant:", ".section", ".header");
 
 export default definePlugin({
-    name: "Stalker",
-    description: "Advanced user tracking plugin that logs presence changes, profile updates, and activities. Track when users go online/offline, monitor profile changes, view activity history, and receive customizable notifications for each tracked user.",
-    authors: [{ id: 534759293065625620n, name: "Ondra_D" }],
+    name: "Fire Stoker",
+
+    description:
+    "Track presence, voice activity, profile changes and user history in real time.",
+
+    authors: [{
+        id: 1113803832191885383n,
+        name: "Fire,Sky"
+    }],
+
     dependencies: [],
     settings,
     patches: [
@@ -220,22 +230,22 @@ export default definePlugin({
 
         if (Divider !== undefined) {
             return (
-                <div className="stalker-overview-card">
-                    <div className="stalker-overview-card-header">STALKER OVERVIEW</div>
-                    <div className="stalker-overview-card-body">
-                        <div className="stalker-overview-stat">
-                            <span className="stalker-overview-stat-label">Status:</span>
-                            <span className="stalker-overview-stat-value">{text}</span>
+                <div className="firestoker-overview-card">
+                    <div className="firestoker-overview-card-header">FIRE STOKER</div>
+                    <div className="firestoker-overview-card-body">
+                        <div className="firestoker-overview-stat">
+                            <span className="firestoker-overview-stat-label">Status:</span>
+                            <span className="firestoker-overview-stat-value">{text}</span>
                         </div>
                         {!online && (
-                            <div className="stalker-overview-stat">
-                                <span className="stalker-overview-stat-label">Last Seen:</span>
-                                <span className="stalker-overview-stat-value">{lastSeenText}</span>
+                            <div className="firestoker-overview-stat">
+                                <span className="firestoker-overview-stat-label">Last Seen:</span>
+                                <span className="firestoker-overview-stat-value">{lastSeenText}</span>
                             </div>
                         )}
-                        <div className="stalker-overview-stat">
-                            <span className="stalker-overview-stat-label">Total Logs:</span>
-                            <span className="stalker-overview-stat-value">{totalLogs}</span>
+                        <div className="firestoker-overview-stat">
+                            <span className="firestoker-overview-stat-label">Total Logs:</span>
+                            <span className="firestoker-overview-stat-value">{totalLogs}</span>
                         </div>
                     </div>
                 </div>
@@ -244,7 +254,7 @@ export default definePlugin({
 
         return (
             <Section title="Stalker Overview">
-                <div className="stalker-overview-text">{text}</div>
+                <div className="firestoker-overview-text">{text}</div>
             </Section>
         );
     }),
@@ -492,7 +502,7 @@ export default definePlugin({
                         const avatarUrl = snapshot ? (snapshot.avatar ? `https://cdn.discordapp.com/avatars/${userId}/${snapshot.avatar}.png?size=64` : null) : null;
 
                         showNotification({
-                            title: `${user.username} is typing`,
+                            title: `Fire Stoker • Typing`,
                             body: contextText,
                             icon: avatarUrl ?? undefined
                         });
@@ -570,6 +580,7 @@ export default definePlugin({
                         channelName
                     } as any);
                 }
+                
 
                 typingCooldowns.set(authorId, Date.now() + 20_000);
 
@@ -589,17 +600,144 @@ export default definePlugin({
                         const avatarUrl = snapshot ? (snapshot.avatar ? `https://cdn.discordapp.com/avatars/${authorId}/${snapshot.avatar}.png?size=64` : null) : null;
 
                         showNotification({
-                            title: `${user?.username ?? author?.username ?? "User"} sent a message ${contextText}`,
+                            title: `Fire Stoker • Message Detected`,
                             body: content || "(message hidden)",
                             icon: avatarUrl ?? (user?.avatar ? `https://cdn.discordapp.com/avatars/${authorId}/${user.avatar}.png?size=64` : undefined)
                         });
                     } catch (e) {  }
                 }
+                
             } catch (e) {
                 logger.error("Message listener error", e);
             }
+        },
+    
+     VOICE_STATE_UPDATES(payload: any) {
+    try {
+        const states = payload?.voiceStates ?? payload?.voice_states;
+
+        if (!Array.isArray(states)) return;
+
+        const trackedUsers = getWhitelistedIds();
+
+        for (const state of states) {
+            const userId = state.userId ?? state.user_id;
+
+            if (!trackedUsers.includes(userId))
+                continue;
+
+            const user = UserStore.getUser(userId);
+
+            if (!user)
+                continue;
+
+            const guildId = state.guildId ?? state.guild_id;
+            const guild = guildId
+                ? GuildStore.getGuild(guildId)
+                : null;
+
+            const channelId = state.channelId ?? state.channel_id;
+            const channel = channelId
+                ? ChannelStore.getChannel(channelId)
+                : null;
+
+            const existing =
+                activeVoiceSessions.get(userId);
+
+            if (!existing && channelId) {
+                voiceJoinTimestamps.set(
+                    userId,
+                    Date.now()
+                );
+
+                activeVoiceSessions.set(userId, {
+                    userId,
+                    guildId,
+                    guildName: guild?.name,
+                    channelId,
+                    channelName:
+                        channel?.name ?? "Voice",
+                    joinedAt: Date.now(),
+                    action: "join"
+                });
+
+                addVoiceLog(
+                    userId,
+                    user.username,
+                    "join",
+                    guildId,
+                    guild?.name,
+                    undefined,
+                    undefined,
+                    channelId,
+                    channel?.name
+                );
+            }
+
+            else if (
+                existing &&
+                !channelId
+            ) {
+                const duration =
+                    Date.now() -
+                    existing.joinedAt;
+
+                addVoiceLog(
+                    userId,
+                    user.username,
+                    "leave",
+                    existing.guildId,
+                    existing.guildName,
+                    existing.channelId,
+                    existing.channelName,
+                    undefined,
+                    undefined,
+                    duration
+                );
+
+                activeVoiceSessions.delete(
+                    userId
+                );
+
+                voiceJoinTimestamps.delete(
+                    userId
+                );
+            }
+
+            else if (
+                existing &&
+                channelId &&
+                existing.channelId !== channelId
+            ) {
+                addVoiceLog(
+                    userId,
+                    user.username,
+                    "move",
+                    guildId,
+                    guild?.name,
+                    existing.channelId,
+                    existing.channelName,
+                    channelId,
+                    channel?.name
+                );
+
+                activeVoiceSessions.set(userId, {
+                    ...existing,
+                    channelId,
+                    channelName:
+                        channel?.name ?? "Voice"
+                });
+            }
         }
+    } catch (e) {
+        logger.error(
+            "Voice tracking error",
+            e
+        );
+    }
+        },
     },
+
     addIconToToolBar(e: { toolbar: any; }) {
         if (Array.isArray(e.toolbar))
             return e.toolbar.unshift(
@@ -609,7 +747,7 @@ export default definePlugin({
             );
 
         e.toolbar = [
-            <ErrorBoundary noop={true} key="stalker-button">
+            <ErrorBoundary noop={true} key="firestoker-button">
                 <OpenStalkerButton />
             </ErrorBoundary>,
             e.toolbar,
@@ -730,7 +868,7 @@ export default definePlugin({
                                             try {
                                                 const changeLabels = changes.map(c => getProfileChangeLabel(c));
                                                 showNotification({
-                                                    title: `${user.username} updated profile`,
+                                                    title: `Fire Stoker • ${user.username}`,
                                                     body: changeLabels.join(", "),
                                                     icon: user.avatar ? `https://cdn.discordapp.com/avatars/${userId}/${user.avatar}.png?size=64` : undefined
                                                 });
@@ -876,6 +1014,8 @@ export default definePlugin({
 
         pendingOnlineLogs.forEach(p => clearTimeout(p.timeout));
         pendingOnlineLogs.clear();
+        activeVoiceSessions.clear();
+        voiceJoinTimestamps.clear();
         pendingActivityLogs.forEach(p => clearTimeout(p.timeout));
         pendingActivityLogs.clear();
     }
@@ -884,15 +1024,15 @@ export default definePlugin({
 const contextMenuPatch: NavContextMenuPatchCallback = (children, props) => {
     if (!props || props?.user?.id === UserStore.getCurrentUser().id) return;
 
-    if (!children.some(child => child?.props?.id === "stalker-v1")) {
+    if (!children.some(child => child?.props?.id === "firestoker-v1")) {
         const userId = props.user.id;
         const isWhitelisted = isInWhitelist(userId);
         const menuItems = [
-            <Menu.MenuSeparator key="stalker-sep" />,
+            <Menu.MenuSeparator key="firestoker-sep" />,
             <Menu.MenuItem
-                key="stalker-item"
-                id="stalker-v1"
-                label={isWhitelisted ? "Stop Stalking User" : "Stalk User"}
+                key="firestoker-item"
+                id="firestoker-v1"
+                label={isWhitelisted ? "Remove From Fire Stoker" : "Track With Fire Stoker"}
                 action={() => isWhitelisted ? unStalkUser(userId) : stalkUser(userId)}
             />
         ];
@@ -900,8 +1040,8 @@ const contextMenuPatch: NavContextMenuPatchCallback = (children, props) => {
         if (isWhitelisted) {
             menuItems.push(
                 <Menu.MenuItem
-                    id="stalker-view-log"
-                    label="View Stalker History"
+                    id="firestoker-view-log"
+                    label="View Fire Stoker History"
                     action={() => openPresenceHistoryModal(userId)}
                 />
             );
@@ -912,4 +1052,3 @@ const contextMenuPatch: NavContextMenuPatchCallback = (children, props) => {
 };
 
 export { settings };
-

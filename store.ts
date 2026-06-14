@@ -6,7 +6,7 @@ import { showNotification } from "@api/Notifications";
 import { PluginNative } from "@utils/types";
 
 import { getRetentionCutoffMs, getWhitelistedIds } from "./settings";
-import { PresenceLogEntry, ProfileSnapshot, UserStalkerConfig } from "./types";
+import { PresenceLogEntry, ProfileSnapshot, UserStalkerConfig, VoiceSession } from "./types";
 import { formatTimestamp, getDurationLabel, logger } from "./utils";
 
 export const isDesktop = typeof VencordNative !== "undefined" && !!VencordNative.pluginHelpers?.Stalker;
@@ -17,7 +17,7 @@ export async function readUserLogs(userId: string, cutoffMs?: number): Promise<P
         return await Native.readLogs(userId, cutoffMs);
     } else {
         try {
-            const logs = await DataStore.get(`stalker-logs-${userId}`) as PresenceLogEntry[] | undefined;
+            const logs = await DataStore.get(`firestoker-logs-${userId}`) as PresenceLogEntry[] | undefined;
             if (!Array.isArray(logs)) return [];
             if (cutoffMs) {
                 return logs.filter(log => log.timestamp >= cutoffMs);
@@ -40,7 +40,7 @@ export async function appendUserLog(userId: string, entry: PresenceLogEntry, cut
                 existing = existing.filter(log => log.timestamp >= cutoffMs);
             }
             existing.unshift(entry);
-            await DataStore.set(`stalker-logs-${userId}`, existing);
+            await DataStore.set(`firestoker-logs-${userId}`, existing);
         } catch (e) {
             logger.error(`Failed to append web log for user ${userId}`, e);
         }
@@ -52,21 +52,23 @@ export async function deleteUserLogs(userId: string) {
         await Native.deleteLogs(userId);
     } else {
         try {
-            await DataStore.del(`stalker-logs-${userId}`);
+            await DataStore.del(`firestoker-logs-${userId}`);
         } catch (e) {
             logger.error(`Failed to delete web logs for user ${userId}`, e);
         }
     }
 }
-const lastOfflineStoreKey = () => "stalker-last-offline";
-const profileSnapshotsStoreKey = () => "stalker-profile-snapshots";
-const userConfigsStoreKey = () => "stalker-user-configs";
-const notificationOverridesKey = () => "stalker-notify-ids";
+const lastOfflineStoreKey = () => "firestoker-last-offline";
+const profileSnapshotsStoreKey = () => "firestoker-profile-snapshots";
+const userConfigsStoreKey = () => "firestoker-user-configs";
+const notificationOverridesKey = () => "firestoker-notify-ids";
 export const lastOnlineTimestamps = new Map<string, number>();
 export const lastOfflineTimestamps = new Map<string, number>();
 export const offlineDurations = new Map<string, number>();
 export const onlineDurations = new Map<string, number>();
 export const recentCurrentUserMessages = new Map<string, number>();
+export const activeVoiceSessions = new Map<string, VoiceSession>();
+export const voiceJoinTimestamps = new Map<string, number>();
 export const lastKnownUsers = new Map<string, ProfileSnapshot>();
 export const userConfigs = new Map<string, UserStalkerConfig>();
 export const lastKnownStatuses = new Map<string, string | null>();
@@ -111,14 +113,75 @@ export function filterLogsByRetention(logs: PresenceLogEntry[], cutoffMs?: numbe
     if (!cutoff) return logs;
     return logs.filter(entry => entry.timestamp >= cutoff);
 }
+export function addVoiceLog(
+    userId: string,
+    username: string,
+    action: "join" | "leave" | "move",
+    guildId?: string,
+    guildName?: string,
+    oldChannelId?: string,
+    oldChannelName?: string,
+    newChannelId?: string,
+    newChannelName?: string,
+    voiceDuration?: number
+) {
+    const entry: PresenceLogEntry = {
+        userId,
+        username,
+        timestamp: Date.now(),
+
+        previousStatus: null,
+        currentStatus:
+            action === "join"
+                ? "voice_join"
+                : action === "leave"
+                    ? "voice_leave"
+                    : "voice_move",
+
+        guildId,
+        guildName,
+
+        type: "voice",
+
+        voiceAction: action,
+
+        oldChannelId,
+        oldChannelName,
+
+        newChannelId,
+        newChannelName,
+
+        voiceDuration
+    };
+
+    addPresenceLog(entry);
+}
 
 export function addPresenceLog(entry: PresenceLogEntry & { activitySummary?: string; clientStatusSummary?: string; offlineDuration?: number; onlineDuration?: number; }) {
     const cutoffMs = getRetentionCutoffMs();
     const updatedLogs = [entry, ...filterLogsByRetention(presenceLogs, cutoffMs)];
     setPresenceLogs(updatedLogs);
 
-    const line = `${formatTimestamp(entry.timestamp)} | ${entry.username} (${entry.userId}) | ${entry.previousStatus ?? "unknown"} -> ${entry.currentStatus}`;
+    const line =
+    entry.type === "voice"
+        ? `${formatTimestamp(entry.timestamp)} | ${entry.username} | VC ${entry.voiceAction}`
+        : `${formatTimestamp(entry.timestamp)} | ${entry.username} (${entry.userId}) | ${entry.previousStatus ?? "unknown"} -> ${entry.currentStatus}`;
     const parts = [line];
+    if (entry.type === "voice") {
+    if (entry.oldChannelName) {
+        parts.push(`From: ${entry.oldChannelName}`);
+    }
+
+    if (entry.newChannelName) {
+        parts.push(`To: ${entry.newChannelName}`);
+    }
+
+    if (entry.voiceDuration) {
+        parts.push(
+            `Duration: ${getDurationLabel(entry.voiceDuration)}`
+        );
+    }
+}
     if (entry.offlineDuration) parts.push(`Offline: ${getDurationLabel(entry.offlineDuration)}`);
     if (entry.onlineDuration) parts.push(`Online: ${getDurationLabel(entry.onlineDuration)}`);
     if (entry.activitySummary) parts.push(`Activity: ${entry.activitySummary}`);
@@ -126,7 +189,12 @@ export function addPresenceLog(entry: PresenceLogEntry & { activitySummary?: str
 
     logger.info(parts.join(" | "));
     appendUserLog(entry.userId, entry, cutoffMs).catch(e => logger.error("Failed to save log entry", e));
-    if (entry.type === "presence" && entry.previousStatus !== entry.currentStatus) {
+    if (
+    (entry.type === "presence" &&
+        entry.previousStatus !== entry.currentStatus)
+    ||
+    entry.type === "voice"
+) {
         const userConfig = getUserConfig(entry.userId);
         if (userConfig.notifyPresenceChanges) {
             let shouldNotify = false;
@@ -140,7 +208,28 @@ export function addPresenceLog(entry: PresenceLogEntry & { activitySummary?: str
 
             if (shouldNotify) {
                 try {
-                    const statusLabel = entry.currentStatus ? entry.currentStatus.charAt(0).toUpperCase() + entry.currentStatus.slice(1) : "Unknown";
+                    let statusLabel = "Unknown";
+
+if (entry.type === "voice") {
+    switch (entry.voiceAction) {
+        case "join":
+            statusLabel = "Joined Voice";
+            break;
+
+        case "leave":
+            statusLabel = "Left Voice";
+            break;
+
+        case "move":
+            statusLabel = "Moved Voice";
+            break;
+    }
+} else {
+    statusLabel = entry.currentStatus
+        ? entry.currentStatus.charAt(0).toUpperCase() +
+          entry.currentStatus.slice(1)
+        : "Unknown";
+}
                     let body = `Status changed to ${statusLabel}`;
 
                     if (entry.offlineDuration && entry.currentStatus !== "offline") {

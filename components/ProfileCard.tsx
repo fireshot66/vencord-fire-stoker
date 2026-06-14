@@ -23,23 +23,23 @@ export function ProfileCard({ snapshot, userId, label, changedFields, referenceS
     const showDivider = showBio || showConnections;
 
     return (
-        <div className="stalker-profile-card">
-            <div className="stalker-profile-card__label">{label}</div>
+        <div className="firestoker-profile-card">
+            <div className="firestoker-profile-card__label">{label}</div>
 
-            <div className="stalker-profile-card__banner-section" style={{ position: "relative", ...(isChanged("banner") || isChanged("banner_color") ? { outline: "2px solid #5865f2" } : {}) }}>
+            <div className="firestoker-profile-card__banner-section" style={{ position: "relative", ...(isChanged("banner") || isChanged("banner_color") ? { outline: "2px solid #5865f2" } : {}) }}>
                 {bannerUrl ? (
-                    <img src={bannerUrl} alt="Banner" className="stalker-profile-card__banner-img" />
+                    <img src={bannerUrl} alt="Banner" className="firestoker-profile-card__banner-img" />
                 ) : bannerColor ? (
-                    <div className="stalker-profile-card__banner-color" style={{ backgroundColor: bannerColor }} />
+                    <div className="firestoker-profile-card__banner-color" style={{ backgroundColor: bannerColor }} />
                 ) : (
-                    <div className="stalker-profile-card__banner-default" />
+                    <div className="firestoker-profile-card__banner-default" />
                 )}
 
-                <div className="stalker-profile-card__avatar-container" style={isChanged("avatar") || isChanged("avatarDecoration") ? { outline: "2px solid #5865f2", borderRadius: "50%" } : {}}>
+                <div className="firestoker-profile-card__avatar-container" style={isChanged("avatar") || isChanged("avatarDecoration") ? { outline: "2px solid #5865f2", borderRadius: "50%" } : {}}>
                     {avatarUrl ? (
-                        <img src={avatarUrl} alt="Avatar" className="stalker-profile-card__avatar" />
+                        <img src={avatarUrl} alt="Avatar" className="firestoker-profile-card__avatar" />
                     ) : (
-                        <div className="stalker-profile-card__avatar stalker-profile-card__avatar--default">
+                        <div className="firestoker-profile-card__avatar firestoker-profile-card__avatar--default">
                             {snapshot.username?.charAt(0)?.toUpperCase() ?? "?"}
                         </div>
                     )}
@@ -47,14 +47,14 @@ export function ProfileCard({ snapshot, userId, label, changedFields, referenceS
                         <img
                             src={avatarDecorationUrl}
                             alt="Avatar Decoration"
-                            className="stalker-profile-card__avatar-decoration"
+                            className="firestoker-profile-card__avatar-decoration"
                         />
                     )}
                 </div>
 
                 {showCustomStatus && (
                     <div
-                        className="stalker-profile-card__custom-status-bubble"
+                        className="firestoker-profile-card__custom-status-bubble"
                         style={{
                             position: "absolute",
                             bottom: "-12px",
@@ -79,39 +79,39 @@ export function ProfileCard({ snapshot, userId, label, changedFields, referenceS
                 )}
             </div>
 
-            <div className="stalker-profile-card__body">
-                <div className="stalker-profile-card__user-info">
-                    <div className="stalker-profile-card__display-name" style={isChanged("global_name") || isChanged("username") ? { backgroundColor: "rgba(88, 101, 242, 0.2)", borderRadius: "4px", padding: "2px 4px" } : {}}>
+            <div className="firestoker-profile-card__body">
+                <div className="firestoker-profile-card__user-info">
+                    <div className="firestoker-profile-card__display-name" style={isChanged("global_name") || isChanged("username") ? { backgroundColor: "rgba(88, 101, 242, 0.2)", borderRadius: "4px", padding: "2px 4px" } : {}}>
                         {snapshot.global_name || snapshot.username || "Unknown"}
                         {showPronouns && (
-                            <span className="stalker-profile-card__pronouns" style={isChanged("pronouns") ? { backgroundColor: "rgba(88, 101, 242, 0.2)", borderRadius: "4px", padding: "2px" } : {}}> ({snapshot.pronouns || "None"})</span>
+                            <span className="firestoker-profile-card__pronouns" style={isChanged("pronouns") ? { backgroundColor: "rgba(88, 101, 242, 0.2)", borderRadius: "4px", padding: "2px" } : {}}> ({snapshot.pronouns || "None"})</span>
                         )}
                     </div>
-                    <div className="stalker-profile-card__username-tag">
+                    <div className="firestoker-profile-card__username-tag">
                         {snapshot.username}
                         {snapshot.discriminator && snapshot.discriminator !== "0" && `#${snapshot.discriminator}`}
                     </div>
                 </div>
 
                 {showDivider && (
-                    <div className="stalker-profile-card__divider" />
+                    <div className="firestoker-profile-card__divider" />
                 )}
 
                 {showBio && (
-                    <div className="stalker-profile-card__section">
-                        <div className="stalker-profile-card__section-title">ABOUT ME</div>
-                        <div className="stalker-profile-card__bio" style={isChanged("bio") ? { backgroundColor: "rgba(88, 101, 242, 0.2)", borderRadius: "4px", padding: "4px" } : {}}>{snapshot.bio || <i style={{ opacity: 0.5 }}>None</i>}</div>
+                    <div className="firestoker-profile-card__section">
+                        <div className="firestoker-profile-card__section-title">ABOUT ME</div>
+                        <div className="firestoker-profile-card__bio" style={isChanged("bio") ? { backgroundColor: "rgba(88, 101, 242, 0.2)", borderRadius: "4px", padding: "4px" } : {}}>{snapshot.bio || <i style={{ opacity: 0.5 }}>None</i>}</div>
                     </div>
                 )}
 
                 {showConnections && (
-                    <div className="stalker-profile-card__section">
-                        <div className="stalker-profile-card__section-title">CONNECTIONS</div>
-                        <div className="stalker-profile-card__connections">
+                    <div className="firestoker-profile-card__section">
+                        <div className="firestoker-profile-card__section-title">CONNECTIONS</div>
+                        <div className="firestoker-profile-card__connections">
                             {snapshot.connected_accounts && snapshot.connected_accounts.length > 0 ? (
                                 snapshot.connected_accounts.map((account, i) => (
-                                    <div key={i} className="stalker-profile-card__connection">
-                                        <div className="stalker-profile-card__connection-icon">
+                                    <div key={i} className="firestoker-profile-card__connection">
+                                        <div className="firestoker-profile-card__connection-icon">
                                             {account.type === "spotify" && "🎵"}
                                             {account.type === "steam" && "🎮"}
                                             {account.type === "xbox" && "🎮"}
@@ -120,7 +120,7 @@ export function ProfileCard({ snapshot, userId, label, changedFields, referenceS
                                             {account.type === "github" && "💻"}
                                             {!["spotify", "steam", "xbox", "youtube", "twitch", "github"].includes(account.type) && "🔗"}
                                         </div>
-                                        <div className="stalker-profile-card__connection-name">
+                                        <div className="firestoker-profile-card__connection-name">
                                             {account.type.charAt(0).toUpperCase() + account.type.slice(1)}
                                         </div>
                                     </div>
@@ -138,7 +138,7 @@ export function ProfileCard({ snapshot, userId, label, changedFields, referenceS
 
 function ProfileChangeTooltip({ profileChanges, userId }: { profileChanges: ProfileChanges; userId: string; }) {
     return (
-        <div className="stalker-profile-comparison">
+        <div className="firestoker-profile-comparison">
             <ProfileCard
                 snapshot={profileChanges.before}
                 userId={userId}
@@ -146,7 +146,7 @@ function ProfileChangeTooltip({ profileChanges, userId }: { profileChanges: Prof
                 changedFields={profileChanges.changedFields}
                 referenceSnapshot={profileChanges.after}
             />
-            <div className="stalker-profile-comparison__arrow">
+            <div className="firestoker-profile-comparison__arrow">
                 <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor">
                     <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z" />
                 </svg>
@@ -169,28 +169,28 @@ export function renderProfileChangeBadges(entry: PresenceLogEntry) {
         if (activitySummary?.startsWith("profile:")) {
             const fields = activitySummary.replace("profile:", "").split(",");
             return (
-                <div className="stalker-profile-badges">
+                <div className="firestoker-profile-badges">
                     {fields.map((field, idx) => (
-                        <span key={idx} className="stalker-status-badge stalker-status-badge--profile">
+                        <span key={idx} className="firestoker-status-badge firestoker-status-badge--profile">
                             {getProfileChangeLabel(field)} Updated
                         </span>
                     ))}
                 </div>
             );
         }
-        return <span className="stalker-status-badge">Profile updated</span>;
+        return <span className="firestoker-status-badge">Profile updated</span>;
     }
 
     return (
         <Tooltip
             text={<ProfileChangeTooltip profileChanges={profileChanges} userId={entry.userId} />}
             spacing={12}
-            tooltipClassName="stalker-profile-tooltip"
+            tooltipClassName="firestoker-profile-tooltip"
         >
             {(tooltipProps: any) => (
-                <div {...tooltipProps} className="stalker-profile-badges">
+                <div {...tooltipProps} className="firestoker-profile-badges">
                     {profileChanges.changedFields.map((field, idx) => (
-                        <span key={idx} className="stalker-status-badge stalker-status-badge--profile">
+                        <span key={idx} className="firestoker-status-badge firestoker-status-badge--profile">
                             {getProfileChangeLabel(field)} Updated
                         </span>
                     ))}
